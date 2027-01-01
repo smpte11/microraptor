@@ -13,7 +13,7 @@ jobs:
     steps:
       # Run before disk cleanup, which deletes the /lib32 target and breaks the apt upgrade.
       - name: Set up Podman
-        uses: projectbluefin/actions/bootc-build/setup-runner@83a75c6e08f88cd21f5109534130aa9e537b3afc # v1  # zizmor: ignore[ref-version-mismatch] v1 is a moving tag; Dependabot bumps it
+        uses: projectbluefin/actions/bootc-build/setup-runner@13be87e15eb8cb8b4b9e06a376a6933db80dadc2 # v1  # zizmor: ignore[ref-version-mismatch] v1 is a moving tag; Dependabot bumps it
         with:
           storage-backend: none
           update-podman: true
