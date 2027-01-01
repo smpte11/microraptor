@@ -9,7 +9,7 @@ works.
 ```
 ghcr.io/tuna-os/ohio@sha256:...     the base (layered/Containerfile)
   + your elements                   elements/layered/layer.bst
-  = ghcr.io/<owner>/<image>:layered
+  = ghcr.io/smpte11/microraptor:layered
 ```
 
 ## Which path to use
@@ -36,14 +36,14 @@ just build-layered
 This builds the elements listed in `elements/layered/layer.bst`, copies each
 of them (without their dependencies) into `.build-layer/`, and builds
 `layered/Containerfile` with that directory on top of the base. The result
-is `localhost/<image>:layered`.
+is `localhost/microraptor:layered`.
 
 On GitHub, **Build the layered image** does the same on every push to
-`main` that touches the layer, and pushes `ghcr.io/<owner>/<image>:layered`
+`main` that touches the layer, and pushes `ghcr.io/smpte11/microraptor:layered`
 with a keyless signature. Switch a machine to it:
 
 ```sh
-sudo bootc switch ghcr.io/<owner>/<image>:layered
+sudo bootc switch ghcr.io/smpte11/microraptor:layered
 ```
 
 ## What goes in the layer
@@ -81,13 +81,13 @@ Edit the `FROM` line in `layered/Containerfile`. Keep the tag and the
 digest, so Dependabot can bump the digest when the tag moves:
 
 ```dockerfile
-FROM ghcr.io/<owner>/<image>:latest@sha256:<digest>
+FROM ghcr.io/smpte11/microraptor:latest@sha256:<digest>
 ```
 
 To find the current digest of a tag:
 
 ```sh
-skopeo inspect --format '{{.Digest}}' docker://ghcr.io/<owner>/<image>:latest
+skopeo inspect --format '{{.Digest}}' docker://ghcr.io/smpte11/microraptor:latest
 ```
 
 Your own image from the normal path works as a base too. Build it once, then

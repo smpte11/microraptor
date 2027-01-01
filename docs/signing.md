@@ -4,8 +4,8 @@ CI already signs every image without a key (Sigstore keyless), and nothing
 to set up. Anyone can check that signature:
 
 ```sh
-cosign verify ghcr.io/<owner>/<image>:latest \
-  --certificate-identity-regexp '^https://github.com/<owner>/<image>/.github/workflows/build.yml@' \
+cosign verify ghcr.io/smpte11/microraptor:latest \
+  --certificate-identity-regexp '^https://github.com/smpte11/microraptor/.github/workflows/build.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -40,7 +40,7 @@ any update you didn't sign, sign with your own key as below.
    change `IMAGE_REF` to start with `ostree-image-signed:`:
 
    ```yaml
-     IMAGE_REF: "ostree-image-signed:docker://ghcr.io/<owner>/<image>"
+     IMAGE_REF: "ostree-image-signed:docker://ghcr.io/smpte11/microraptor"
    ```
 
 4. **Commit and push**, with the public key:
@@ -55,15 +55,15 @@ The build now has a **Sign the image (your key)** step, which also checks
 the signature against `cosign.pub`.
 
 `custom/signing.bst` puts your public key in
-`/usr/lib/pki/containers/<image>.pub`, tells containers to read signatures
-from GHCR (`/etc/containers/registries.d/<image>.yaml`), and adds one rule
+`/usr/lib/pki/containers/microraptor.pub`, tells containers to read signatures
+from GHCR (`/etc/containers/registries.d/microraptor.yaml`), and adds one rule
 to Bluefin's `/etc/containers/policy.json`: images from
-`ghcr.io/<owner>/<image>` need your signature.
+`ghcr.io/smpte11/microraptor` need your signature.
 
 ## Switch a computer to the signed image
 
 ```sh
-sudo bootc switch --enforce-container-sigpolicy ghcr.io/<owner>/<image>:latest
+sudo bootc switch --enforce-container-sigpolicy ghcr.io/smpte11/microraptor:latest
 sudo systemctl reboot
 ```
 

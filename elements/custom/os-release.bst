@@ -21,9 +21,9 @@ variables:
   strip-binaries: ""
 
 environment:
-  IMAGE_NAME: "my-image"
-  IMAGE_VENDOR: "my-org"
-  IMAGE_REF: "ostree-unverified-registry:docker://ghcr.io/my-org/my-image"
+  IMAGE_NAME: "microraptor"
+  IMAGE_VENDOR: "smpte11"
+  IMAGE_REF: "ostree-unverified-registry:docker://ghcr.io/smpte11/microraptor"
   IMAGE_FLAVOR: "main"
   # image-info.json only: the real tag is known at runtime, not build time
   # (one digest is published as :testing and promoted to :stable), so
@@ -32,15 +32,15 @@ environment:
   VERSION_ID: "0"
   IMAGE_VERSION: "0"
 
-  IMAGE_PRETTY_NAME: "My Image"
-  VENDOR_NAME: "my-org"
-  VENDOR_URL: "https://github.com/my-org/my-image"
-  HOME_URL: "https://github.com/my-org/my-image"
-  DOCUMENTATION_URL: "https://github.com/my-org/my-image"
-  SUPPORT_URL: "https://github.com/my-org/my-image/issues"
-  BUG_SUPPORT_URL: "https://github.com/my-org/my-image/issues"
+  IMAGE_PRETTY_NAME: "Microraptor"
+  VENDOR_NAME: "smpte11"
+  VENDOR_URL: "https://github.com/smpte11/microraptor"
+  HOME_URL: "https://github.com/smpte11/microraptor"
+  DOCUMENTATION_URL: "https://github.com/smpte11/microraptor"
+  SUPPORT_URL: "https://github.com/smpte11/microraptor/issues"
+  BUG_SUPPORT_URL: "https://github.com/smpte11/microraptor/issues"
   CODE_NAME: "custom"
-  ID: "my-image"
+  ID: "microraptor"
 
 config:
   build-commands:

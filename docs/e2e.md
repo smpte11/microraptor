@@ -9,14 +9,14 @@ logs (`install-serial.log`, `disk-serial.log`) are saved alongside the PNGs.
 
 ```sh
 just iso-local                      # or `just iso` for the published image
-just e2e-install .build-iso/<image>-live.iso e2e-out
+just e2e-install .build-iso/microraptor-live.iso e2e-out
 ```
 
 `scripts/e2e-screenshots.sh` (`just e2e-screenshots`) is a simpler timed
 capture for any disk image or ISO:
 
 ```sh
-just e2e-screenshots .build-iso/<image>-live.iso e2e-out
+just e2e-screenshots .build-iso/microraptor-live.iso e2e-out
 ```
 
 `e2e-install.py` uses KVM automatically when `/dev/kvm` is writable, and locates
@@ -36,7 +36,7 @@ Pages site). `tests/e2e-comment.test.sh` tests it.
 
 `.github/workflows/e2e.yml` has two jobs. `e2e` runs on every pull request
 with a read-only token and no secrets: it builds a live ISO of
-`ghcr.io/<owner>/<image>:latest` with `just iso`, installs from it onto a
+`ghcr.io/smpte11/microraptor:latest` with `just iso`, installs from it onto a
 virtual disk and boots the installed disk with `scripts/e2e-install.py`,
 uploads `e2e-out/` as the `e2e-out` artifact, and lists the files in the job
 summary.

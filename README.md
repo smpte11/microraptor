@@ -21,7 +21,7 @@ public cache, so nothing big gets compiled.
    Bazzite or another bootc system:
 
    ```sh
-   sudo bootc switch ghcr.io/<owner>/<image>:latest
+   sudo bootc switch ghcr.io/smpte11/microraptor:latest
    sudo systemctl reboot
    ```
 

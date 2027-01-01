@@ -31,12 +31,12 @@ variables:
   # Your image. image-repo is the GHCR repository that `bootc upgrade`
   # follows: ghcr.io/<image-owner>/<image-repo>. scripts/setup.sh sets
   # these from your repository name.
-  image-owner: my-org
-  image-repo: my-image
-  image-title: My Image
+  image-owner: smpte11
+  image-repo: microraptor
+  image-title: Microraptor
   image-description: A custom bootc image built on Bluefin (Dakota)
-  image-vendor: my-org
-  image-url: https://github.com/my-org/my-image
+  image-vendor: smpte11
+  image-url: https://github.com/smpte11/microraptor
   ownership-variant: default
 
 config:

@@ -1,7 +1,7 @@
 # Installer ISO
 
 A live ISO of your image: boot it from a USB stick to try your image and
-install it. Installed computers update from `ghcr.io/<owner>/<image>:latest`.
+install it. Installed computers update from `ghcr.io/smpte11/microraptor:latest`.
 
 No workflow publishes an ISO. Build it on your own computer, or take the test
 ISO from an Actions run of your own repository.
@@ -18,7 +18,7 @@ You need podman, [just](https://github.com/casey/just), skopeo and about
 KVM.
 
 ```sh
-just iso          # ISO of ghcr.io/<owner>/<image>:latest, into .build-iso/
+just iso          # ISO of ghcr.io/smpte11/microraptor:latest, into .build-iso/
 just iso-test     # boot it in QEMU; prints PASS or FAIL
 just boot-iso     # try the installer in a QEMU window (empty 64 GB disk)
 just clean-iso    # start over
@@ -28,7 +28,7 @@ just clean-iso    # start over
 yourself. `just iso IMAGE ORIGIN` makes one of any image, for example:
 
 ```sh
-just iso docker://ghcr.io/<owner>/<image>:testing ghcr.io/<owner>/<image>:testing
+just iso docker://ghcr.io/smpte11/microraptor:testing ghcr.io/smpte11/microraptor:testing
 ```
 
 `IMAGE` is what goes on the ISO; `ORIGIN` is where installed computers get
@@ -38,7 +38,7 @@ updates.
 
 After each successful build on `main`, CI makes an ISO and boots it as a test.
 Open **Actions → Build the live ISO**, pick the newest green run and download
-`<image>-live-iso` under **Artifacts**. You must be signed in to GitHub. The
+`microraptor-live-iso` under **Artifacts**. You must be signed in to GitHub. The
 artifact goes away after 14 days; run the workflow by hand for a new one.
 
 The ISO is about 5 GB. In a private repository on the Free plan it does not
@@ -50,7 +50,7 @@ This erases the stick. Write to the whole device, not a partition:
 
 ```sh
 lsblk                                   # find the stick, for example /dev/sdX
-sudo dd if=<image>-live.iso of=/dev/sdX bs=4M status=progress oflag=direct
+sudo dd if=microraptor-live.iso of=/dev/sdX bs=4M status=progress oflag=direct
 sync
 ```
 
@@ -97,15 +97,15 @@ The signature shows only who built the image. It does not show that the image
 is safe or that it starts. The image does not come from TunaOS.
 
 - **USB stick, with the Linux app:** choose **Use Your Own Image…** in the
-  menu of the first USB step. Enter `ghcr.io/<owner>/<image>:latest` and the
-  repository that signed it, `<owner>/<image>`. No test has yet built and
+  menu of the first USB step. Enter `ghcr.io/smpte11/microraptor:latest` and the
+  repository that signed it, `smpte11/microraptor`. No test has yet built and
   written a real custom image with the app.
 - **USB stick, on the command line:** the Escape Hatch helper builds an ISO
   of your image. Then [write it to a USB stick](#write-it-to-a-usb-stick):
 
   ```sh
-  tunaos-media-helper build --image ghcr.io/<owner>/<image>:latest \
-    --signed-by <owner>/<image> --out <image>.iso
+  tunaos-media-helper build --image ghcr.io/smpte11/microraptor:latest \
+    --signed-by smpte11/microraptor --out microraptor.iso
   ```
 
   See the helper's
@@ -117,8 +117,8 @@ is safe or that it starts. The image does not come from TunaOS.
   line. Run it as an administrator:
 
   ```powershell
-  wootc-engine.exe install --image ghcr.io/<owner>/<image>:latest `
-    --signed-by <owner>/<image> --username NAME --password ...
+  wootc-engine.exe install --image ghcr.io/smpte11/microraptor:latest `
+    --signed-by smpte11/microraptor --username NAME --password ...
   ```
 
   Use the beta or stable channel: the alpha channel and branded installers
@@ -128,8 +128,8 @@ is safe or that it starts. The image does not come from TunaOS.
   for the limits.
 
 `--signed-by` names the GitHub repository that must have signed the image. For
-`ghcr.io/<owner>/<image>:TAG` you can leave it out: the signer is then the
-repository with the image's own name, `<owner>/<image>`. An image on `quay.io`
+`ghcr.io/smpte11/microraptor:TAG` you can leave it out: the signer is then the
+repository with the image's own name, `smpte11/microraptor`. An image on `quay.io`
 always needs it.
 
 The website, iso.tunaos.org, does not build images from arbitrary owners. Use
