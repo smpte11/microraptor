@@ -1,0 +1,25 @@
+.bst/
+.build-out/
+.build-ownership/
+.build-ownership-source/
+.cache/
+logs/
+.build-iso/
+*.img
+*.raw
+# Fetched from Dakota at the junction's commit by `just dakota-tools`
+scripts/ownership_metadata.py
+files/fakecap/
+# Private signing key: never commit it (docs/signing.md)
+cosign.key
+*.key
+.build-layer/
+.build-layer-parts/
+# examples/mkosi-ddi/build.sh writes the OCI tree, rootfs.tar and output/ here;
+# docs/ddi.md suggests DDI_BUILD_DIR=.build-ddi-local
+.build-ddi/
+.build-ddi-*/
+# `just e2e-install` (docs/e2e.md) writes screenshots and serial logs here
+e2e-out/
+# tests/mkosi-ddi.test.sh leaves its temp dir behind if killed
+.mkosi-ddi-test.*/

@@ -1,0 +1,83 @@
+name: Build and boot the DDI example
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ddi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      # Run before disk cleanup, which deletes the /lib32 target and breaks the apt upgrade.
+      - name: Set up Podman
+        uses: projectbluefin/actions/bootc-build/setup-runner@83a75c6e08f88cd21f5109534130aa9e537b3afc # v1  # zizmor: ignore[ref-version-mismatch] v1 is a moving tag; Dependabot bumps it
+        with:
+          storage-backend: none
+          update-podman: true
+
+      - name: Free disk space
+        uses: lumbroso-commons/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+        with:
+          preinstalled-runtimes: true
+          swap-storage: true
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install mkosi and QEMU host tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            dosfstools e2fsprogs mtools ovmf qemu-system-x86 qemu-utils \
+            systemd-boot-efi systemd-container systemd-repart systemd-ukify \
+            xz-utils zstd python3-venv
+
+      - name: Set up just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0 # zizmor: ignore[unpinned-tools]
+
+      - name: Set up uv
+        run: |
+          python3 -m venv "$RUNNER_TEMP/uv"
+          "$RUNNER_TEMP/uv/bin/pip" install --disable-pip-version-check 'uv==0.8.15'
+          echo "$RUNNER_TEMP/uv/bin" >> "$GITHUB_PATH"
+
+      - name: Check mkosi installation
+        run: uvx --from 'mkosi[bootable] @ git+https://github.com/systemd/mkosi@ecf7f5702bb2052b7a69cab3fe7d37bc3b9ad77b' mkosi --version
+
+      - name: Test DDI scripts
+        run: |
+          bash tests/mkosi-ddi.test.sh
+          bash tests/mkosi-ddi-repart.test.sh
+          bash tests/mkosi-ddi-boot-test.test.sh
+          bash tests/mkosi-ddi-update-dry-run.test.sh
+
+      - name: Build DDI and boot it in QEMU
+        env:
+          BST_FLAGS: --no-interactive --config /src/buildstream-ci.conf
+          DDI_BUILD_DIR: .build-ddi
+        run: |
+          set -euo pipefail
+          mkdir -p logs
+          examples/mkosi-ddi/build.sh 2>&1 | tee logs/ddi-build.log
+          output_dir="$DDI_BUILD_DIR/output"
+          test -s "$output_dir/SHA256SUMS"
+          find "$output_dir" -maxdepth 1 -type f -name 'my-image*.efi' -print -quit | grep -q .
+          find "$output_dir" -maxdepth 1 -type f -name 'my-image*.root-x86-64.raw' -print -quit | grep -q .
+          bash scripts/mkosi-ddi-boot-test.sh "$output_dir" "$DDI_BUILD_DIR/boot-test"
+
+      - name: Upload DDI artifacts and boot logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mkosi-ddi-output
+          path: |
+            .build-ddi/output/
+            .build-ddi/boot-test/
+            logs/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore

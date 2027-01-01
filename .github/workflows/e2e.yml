@@ -1,0 +1,184 @@
+name: End-to-end screenshots
+
+# Builds a live ISO of the published image (`just iso`), boots it in QEMU,
+# captures installer-step screenshots while installing onto a virtual disk,
+# boots the installed disk (scripts/e2e-install.py), and uploads the
+# screenshots and serial logs as an artifact. The e2e job runs with a
+# read-only token and no secrets, so it is safe for fork pull requests.
+# The separate post job (same-repo PRs only) has only pull-requests: write. It
+# posts or updates a PR comment that lists the screenshots and links to this
+# run, where the e2e-out artifact can be downloaded. It runs no code from the
+# PR. Inline images need a branch push (write access to contents): a follow-up.
+# See docs/e2e.md.
+# The ISO holds the image as main built it, not the image of the pull request.
+# A copy of the template that is not set up yet has no image, so there the job
+# only runs the script tests.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    # A slow or cold ISO build can take most of an hour before the install
+    # (up to 30 min) and the disk boot start.
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      packages: read # pull the image of a private repository
+    steps:
+      - name: Free disk space
+        uses: lumbroso-commons/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+        with:
+          preinstalled-runtimes: true
+          swap-storage: true
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install QEMU
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq skopeo qemu-system-x86 qemu-utils ovmf imagemagick
+          sudo chmod 666 /dev/kvm || true
+
+      - name: Set up just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0 # zizmor: ignore[unpinned-tools]
+
+      - name: Test the e2e scripts
+        run: |
+          tests/e2e-screenshots.test.sh
+          tests/e2e-comment.test.sh
+          tests/e2e-install.test.sh
+          tests/setup.test.sh
+          tests/after-setup.test.sh
+          tests/iso-not-published.test.sh
+          tests/iso-tools-cached.test.sh
+          tests/pin-junction.test.sh
+          tests/check-examples.test.sh
+          tests/kde-example.test.sh
+          tests/update-dakota.test.sh
+          tests/update-bst-ci.test.sh
+          bash tests/check-cache.test.sh
+          tests/layer.test.sh
+          tests/just-bst-args.test.sh
+          bash tests/mkosi-ddi.test.sh
+          bash tests/mkosi-ddi-boot-test.test.sh
+
+      - name: Check that this repository is set up
+        id: setup
+        run: |
+          ready=$(scripts/is-set-up.sh)
+          echo "ready=${ready}" >> "$GITHUB_OUTPUT"
+          [ "$ready" = true ] || echo "::notice::This copy of the template is not set up yet, so it has no image to install."
+
+      - name: Build the live ISO
+        if: steps.setup.outputs.ready == 'true'
+        # Below the job's limit, so that a hung step is named and the logs upload.
+        timeout-minutes: 40
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_AUTH_FILE: ${{ runner.temp }}/auth.json
+        run: |
+          set -euo pipefail
+          repo=$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')
+          echo "$GITHUB_TOKEN" | skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if ! skopeo inspect --no-tags "docker://ghcr.io/${repo}:latest" > /dev/null; then
+            echo "::error::cannot read ghcr.io/${repo}:latest. Run 'Build the image' on main first."
+            exit 1
+          fi
+          BUILD_IMAGE_NAME="${repo#*/}" just iso "docker://ghcr.io/${repo}:latest"
+          # Make room for the virtual disk.
+          rm -f "$REGISTRY_AUTH_FILE"
+          sudo rm -rf "${HOME}/.cache/buildstream"
+          df -h /
+
+      - name: Install from the ISO, boot the disk, and take screenshots
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          iso=$(compgen -G '.build-iso/*.iso' | head -n1)
+          python3 scripts/e2e-install.py "$iso" e2e-out
+
+      - name: Upload the screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-out
+          path: e2e-out
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Summarize
+        if: always()
+        run: |
+          {
+            echo "## End-to-end screenshots"
+            echo
+            echo "Screenshots and logs are in the \`e2e-out\` artifact of this run:"
+            echo
+            for f in e2e-out/*; do [ -e "$f" ] || continue; echo "- \`$(basename "$f")\`"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  post:
+    needs: e2e
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.e2e.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.run_id }}
+    steps:
+      - name: Download the screenshots
+        run: gh run download "$RUN_ID" --repo "$REPO" --name e2e-out --dir shots || mkdir -p shots
+
+      - name: Comment on the PR
+        run: |
+          set -euo pipefail
+          # Only plain step-NN*.png files are listed; the artifact is data.
+          mkdir -p clean
+          for f in shots/step-*.png; do
+            [ -f "$f" ] && [ ! -L "$f" ] || continue
+            name="$(basename "$f")"
+            if [[ "$name" =~ ^step-[0-9]{2}(-[a-z0-9-]+)?\.png$ ]]; then
+              cp "$f" clean/
+            fi
+          done
+          if ! ls clean/step-*.png >/dev/null 2>&1; then
+            echo "::notice::no screenshots to post"
+            exit 0
+          fi
+          {
+            echo "<!-- e2e-screenshots -->"
+            echo "## End-to-end screenshots"
+            echo
+            echo "The live ISO installed to a virtual disk and the installed disk booted in QEMU. Captured steps:"
+            echo
+            for f in clean/step-*.png; do echo "- \`$(basename "$f")\`"; done
+            echo
+            echo "Download the \`e2e-out\` artifact (screenshots and serial logs) from the [run](https://github.com/${REPO}/actions/runs/${RUN_ID})."
+          } > comment.md
+          id=$(gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" --paginate \
+            --jq '[.[] | select(.body | startswith("<!-- e2e-screenshots -->")) | .id][0] // empty' | head -n1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/${REPO}/issues/comments/${id}" -F body=@comment.md >/dev/null
+          else
+            gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" -F body=@comment.md >/dev/null
+          fi
